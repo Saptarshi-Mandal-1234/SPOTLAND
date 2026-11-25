@@ -66,6 +66,7 @@ The Dashboard fallback is **Workers & Pages → spotland → Deployments → sel
 
 | Date | Iteration | UI/UX, architecture or service change | Verification |
 | --- | --- | --- | --- |
+| 2026-11-26 | Search discovery | Added canonical metadata, crawl directives and a public sitemap for the landing, features, privacy and attribution pages. | Production build and public-file checks run before submission. |
 | 2026-10-02 | Features-page fix | Corrected the feature menu container so `/features` renders independently of the hidden landing screen. | Typecheck and production build run before release. |
 | 2026-10-02 | Landing delivery | Enabled automatic PWA updates and made “Find your vibe” a dedicated `/features` page containing every existing tool. | Production build run before release. |
 | 2026-10-02 | Landing-page navigation | Made the postcard hero the dedicated first screen, removed the offline status strip, and moved all feature entry points to a separate responsive “Where to?” page. | Lint, typecheck and production build passed. |
