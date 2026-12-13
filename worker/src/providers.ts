@@ -48,13 +48,22 @@ async function json(url: string, env: ProviderEnv, init: RequestInit = {}) {
   if (!response.ok) throw new ProviderError('Place provider is temporarily unavailable.', response.status === 429 ? 429 : 502);
   return response.json();
 }
+const backupOverpass = 'https://overpass.kumi.systems/api/interpreter';
+async function overpassJson(env: ProviderEnv, query: string) {
+  const primary = env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
+  try { return await json(primary, env, { method: 'POST', body: new URLSearchParams({ data: query }) }); }
+  catch (error) {
+    if (primary === backupOverpass || error instanceof ProviderError && error.status === 429) throw error;
+    return json(backupOverpass, env, { method: 'POST', body: new URLSearchParams({ data: query }) });
+  }
+}
 export async function nearby(env: ProviderEnv, lat: number, lon: number, radius: number) {
   const roundedLat = Number(lat.toFixed(3)); const roundedLon = Number(lon.toFixed(3));
   const key = `nearby:v2:${env.OVERPASS_URL}:${roundedLat}:${roundedLon}:${radius}`;
   return cached(env, key, 'overpass', 5000, 30 * 60000, async () => {
     const area = `around:${radius + 150},${roundedLat},${roundedLon}`;
     const query = `[out:json][timeout:20];(nwr(${area})[amenity~"^(cafe|restaurant|internet_cafe)$"];nwr(${area})[leisure~"^(park|amusement_arcade|escape_game)$"];nwr(${area})[shop=mall];nwr(${area})[tourism~"^(attraction|museum|viewpoint)$"];nwr(${area})[amenity=place_of_worship][religion=hindu];);out center 300;`;
-    return parsePlaces(await json(env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter', env, { method: 'POST', body: new URLSearchParams({ data: query }) }));
+    return parsePlaces(await overpassJson(env, query));
   });
 }
 export async function search(env: ProviderEnv, query: string) {
@@ -79,6 +88,6 @@ export async function safetyNearby(env: ProviderEnv, lat: number, lon: number) {
   const roundedLat = Number(lat.toFixed(3)); const roundedLon = Number(lon.toFixed(3));
   return cached(env, `safety:${env.OVERPASS_URL}:${roundedLat}:${roundedLon}`, 'overpass', 5000, 30 * 60000, async () => {
     const query = `[out:json][timeout:20];nwr(around:5150,${roundedLat},${roundedLon})[amenity~"^(police|hospital|pharmacy|clinic|doctors|fire_station)$"];out center 300;`;
-    return parseSafetyPlaces(await json(env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter', env, { method: 'POST', body: new URLSearchParams({ data: query }) }));
+    return parseSafetyPlaces(await overpassJson(env, query));
   });
 }
