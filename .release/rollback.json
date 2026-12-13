@@ -4,16 +4,16 @@
   "accountId": "ef9e36f288b19f821d56a412f8ee671c",
   "productionUrl": "https://spotland.pages.dev",
   "rollback": {
-    "deploymentId": "13b87aec-d891-4426-b5f3-16437e66eaf2",
-    "url": "https://13b87aec.spotland.pages.dev",
-    "sourceCommit": "efd75c2",
-    "capturedAt": "2026-11-25T21:37:35.069Z",
+    "deploymentId": "be892162-a6b8-4690-a7fd-36370b382630",
+    "url": "https://be892162.spotland.pages.dev",
+    "sourceCommit": "1e0fa86",
+    "capturedAt": "2026-12-13T14:28:53.539Z",
     "verification": "Captured automatically immediately before the next managed Pages release."
   },
   "lastCandidate": {
-    "commit": "1e0fa86",
-    "url": "https://be892162.spotland.pages.dev",
-    "deployedAt": "2026-11-25T21:37:54.321Z",
+    "commit": "2a451c3",
+    "url": "https://fef0d362.spotland.pages.dev",
+    "deployedAt": "2026-12-13T14:29:08.837Z",
     "health": "passed"
   },
   "lastRollback": null
