@@ -48,7 +48,7 @@ async function json(url: string, env: ProviderEnv, init: RequestInit = {}) {
   if (!response.ok) throw new ProviderError('Place provider is temporarily unavailable.', response.status === 429 ? 429 : 502);
   return response.json();
 }
-const backupOverpass = 'https://overpass.kumi.systems/api/interpreter';
+const backupOverpass = 'https://overpass.private.coffee/api/interpreter';
 async function overpassJson(env: ProviderEnv, query: string) {
   const primary = env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
   try { return await json(primary, env, { method: 'POST', body: new URLSearchParams({ data: query }) }); }
