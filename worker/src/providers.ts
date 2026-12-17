@@ -1,7 +1,7 @@
 import { safetyCategories, type Place, type SearchResult, type Category } from '../../shared/places';
 import { normalizePhone } from '../../shared/safety';
 import { readCache, reserveProvider, writeCache, type Database } from './db';
-export interface ProviderEnv { DB?: Database; OVERPASS_URL?: string; NOMINATIM_URL?: string; PROVIDER_USER_AGENT?: string; TILE_URL?: string }
+export interface ProviderEnv { DB?: Database; OVERPASS_URL?: string; NOMINATIM_URL?: string; PROVIDER_USER_AGENT?: string; TILE_URL?: string; GEOAPIFY_API_KEY?: string }
 export class ProviderError extends Error { constructor(message: string, public status = 502) { super(message); } }
 type Tags = Record<string, string>;
 export function categoryFor(tags: Tags): Category | null {
@@ -57,8 +57,42 @@ async function overpassJson(env: ProviderEnv, query: string) {
     return json(backupOverpass, env, { method: 'POST', body: new URLSearchParams({ data: query }) });
   }
 }
+function geoapifyCategoryFor(categories: string[]): Category | null {
+  if (categories.includes('commercial.shopping_mall')) return 'shopping';
+  if (categories.includes('entertainment.amusement_arcade') || categories.includes('catering.internet_cafe')) return 'gaming';
+  if (categories.includes('catering.cafe')) return 'cafe';
+  if (categories.includes('catering.restaurant')) return 'restaurant';
+  if (categories.includes('leisure.park')) return 'park';
+  if (categories.includes('entertainment.museum')) return 'museum';
+  if (categories.includes('religion.place_of_worship.hinduism')) return 'temple';
+  if (categories.includes('tourism.viewpoint')) return 'viewpoint';
+  if (categories.includes('tourism.attraction')) return 'attraction';
+  return null;
+}
+export function parseGeoapifyPlaces(data: unknown): Place[] {
+  if (!data || typeof data !== 'object' || !('features' in data) || !Array.isArray(data.features)) throw new ProviderError('Unexpected places response');
+  const places: Place[] = [];
+  for (const raw of data.features) {
+    const f = raw as { properties?: { place_id?: string; name?: string; categories?: string[]; formatted?: string; address_line2?: string; opening_hours?: string; lat?: number; lon?: number }; geometry?: { coordinates?: [number, number] } };
+    const p = f.properties;
+    const lat = p?.lat ?? f.geometry?.coordinates?.[1];
+    const lon = p?.lon ?? f.geometry?.coordinates?.[0];
+    const category = geoapifyCategoryFor(p?.categories || []);
+    if (!p?.name || !category || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    places.push({ id: `geoapify/${p.place_id || `${lat},${lon}`}`, name: p.name, category, lat: lat!, lon: lon!, address: p.formatted || p.address_line2 || 'Address not listed', hours: p.opening_hours || 'Hours not listed' });
+  }
+  return places.slice(0, 300);
+}
 export async function nearby(env: ProviderEnv, lat: number, lon: number, radius: number) {
   const roundedLat = Number(lat.toFixed(3)); const roundedLon = Number(lon.toFixed(3));
+  if (env.GEOAPIFY_API_KEY) {
+    const key = `nearby:geoapify:${roundedLat}:${roundedLon}:${radius}`;
+    return cached(env, key, 'geoapify', 500, 30 * 60000, async () => {
+      const cats = 'catering.cafe,catering.restaurant,catering.internet_cafe,leisure.park,entertainment.museum,entertainment.amusement_arcade,commercial.shopping_mall,tourism.attraction,tourism.viewpoint,religion.place_of_worship.hinduism';
+      const url = `https://api.geoapify.com/v2/places?categories=${cats}&filter=circle:${roundedLon},${roundedLat},${radius + 150}&limit=100&apiKey=${encodeURIComponent(env.GEOAPIFY_API_KEY!)}`;
+      return parseGeoapifyPlaces(await json(url, env));
+    });
+  }
   const key = `nearby:v2:${env.OVERPASS_URL}:${roundedLat}:${roundedLon}:${radius}`;
   return cached(env, key, 'overpass', 5000, 30 * 60000, async () => {
     const area = `around:${radius + 150},${roundedLat},${roundedLon}`;
